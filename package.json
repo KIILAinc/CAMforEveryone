@@ -1,0 +1,34 @@
+{
+  "name": "cam-for-everyone",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node test-cam.mjs && node --import tsx test-import.ts && node --import tsx test-api.ts"
+  },
+  "dependencies": {
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "lucide-react": "1.31.0",
+    "dxf-parser": "1.1.2",
+    "pdfjs-dist": "4.10.38",
+    "papaparse": "5.5.3",
+    "polygon-clipping": "0.15.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/papaparse": "5.5.3",
+    "vite": "8.0.13",
+    "@vitejs/plugin-react": "6.0.2",
+    "tsx": "4.22.1"
+  }
+}

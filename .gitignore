@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+.vinext/
+.wrangler/
+.sites-runtime/
+.env*
+.dev.vars*
+*.pem
+*.tsbuildinfo
+.DS_Store
+coverage/
+.local/
+*.sqlite*
