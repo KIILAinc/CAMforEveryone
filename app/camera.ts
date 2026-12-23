@@ -47,6 +47,18 @@ export function useCamera(
     const el = right.ref.current!;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (!e.ctrlKey && !e.metaKey) {
+        const old = last.current;
+        set({
+          ...old,
+          angle: old.angle + e.deltaX * 0.006,
+          tilt: Math.max(
+            0.1,
+            Math.min(Math.PI / 2, old.tilt - e.deltaY * 0.005),
+          ),
+        });
+        return;
+      }
       const r = el.getBoundingClientRect();
       zoomAt(
         Math.exp(
@@ -103,7 +115,7 @@ export function useCamera(
         set({
           ...old,
           angle: old.angle - dx * 0.006,
-          tilt: Math.max(0.1, Math.min(Math.PI / 2, old.tilt - dy * 0.005)),
+          tilt: Math.max(0.1, Math.min(Math.PI / 2, old.tilt + dy * 0.005)),
         });
       points.set(id, { x, y });
     };

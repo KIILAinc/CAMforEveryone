@@ -1,3 +1,5 @@
+import { trace } from "../lib/cad";
+import { preview } from "../lib/keep";
 import React, { useMemo } from "react";
 import {
   path,
@@ -83,17 +85,12 @@ export function Board({
   const { w, h, t, ops } = job;
   const paths = useMemo(() => lines(job.shapes), [job.shapes]);
   const { W, H, mat, z, project } = v;
-  const cuts = faces.filter((f) => ops[f.id]?.depth > 0);
+  const { cuts, plate: section } = useMemo(() => preview(job), [job]);
   const outline = "M0 0H" + w + "V" + h + "H0Z";
-  const plate = (d: number) =>
-    outline +
-    cuts
-      .filter((f) => ops[f.id].depth >= d)
-      .map((f) => path(f.poly))
-      .join("");
-  const depths = Array.from(
-    new Set([...cuts.map((f) => ops[f.id].depth), t, 0]),
-  ).sort((a, b) => b - a);
+  const plate = (d: number) => section(d).map(path).join("");
+  const depths = Array.from(new Set([...cuts.map((f) => f.depth), t, 0])).sort(
+    (a, b) => b - a,
+  );
   const points = [
     [0, 0],
     [w, 0],
@@ -158,10 +155,10 @@ export function Board({
           <g key={d}>
             <g transform={"translate(0 " + bottom + ") " + mat}>
               {cuts
-                .filter((f) => ops[f.id].depth === d && d < t)
-                .map((f) => (
+                .filter((f) => f.depth === d && d < t)
+                .map((f, i) => (
                   <path
-                    key={f.id}
+                    key={i}
                     d={path(f.poly)}
                     fillRule="evenodd"
                     fill="url(#floor)"
@@ -229,7 +226,7 @@ export function Board({
         </g>
         <path d={outline} fill="none" stroke="#d2a878" strokeWidth="1.3" />
         <g clipPath="url(#solid)">
-          {paths.map((p) => {
+          {paths.map((p, i) => {
             const a = ops[p.id],
               hot = hover === p.id || selected === p.id;
             if (!a && !hot) return null;
@@ -241,15 +238,21 @@ export function Board({
                 strokeLinecap="round"
                 fill="none"
               >
-                {a && <path d={p.d} stroke="#715036" strokeWidth={width} />}
+                {a && (
+                  <path
+                    d={trace(job, i, p.d)}
+                    stroke="#715036"
+                    strokeWidth={width}
+                  />
+                )}
                 <path
-                  d={p.d}
+                  d={trace(job, i, p.d)}
                   stroke={hot ? "#3575cf" : "#ac7a49"}
                   strokeWidth={a ? width * 0.6 : 1}
                 />
                 {hot && (
                   <path
-                    d={p.d}
+                    d={trace(job, i, p.d)}
                     stroke="#3575cf"
                     strokeWidth="1.4"
                     vectorEffect="non-scaling-stroke"

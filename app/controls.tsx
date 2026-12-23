@@ -61,7 +61,8 @@ export function stock(job: Job, key: "w" | "h" | "t", value: number): Job {
   const ops = { ...job.ops };
   if (key === "t")
     for (const [id, op] of Object.entries(ops))
-      if (op.type === "cut") ops[id] = { ...op, depth: value };
+      if (op.type === "cut" || op.type === "keep")
+        ops[id] = { ...op, depth: value };
   return { ...job, [key]: value, ops };
 }
 export function Bits({
