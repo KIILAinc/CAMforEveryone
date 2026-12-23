@@ -10,7 +10,13 @@ export type Shape = {
   w: number;
   h: number;
 };
-export type Op = { type: "pocket" | "cut" | "laser" | "trace"; depth: number };
+export type Op = {
+  side?: "inside" | "center" | "outside";
+  type: "pocket" | "keep" | "cut" | "laser" | "trace";
+  name?: string;
+  tabs?: boolean;
+  depth: number;
+};
 export type Bit = {
   kind: "flat" | "ball" | "v";
   diameter: number;
@@ -71,6 +77,7 @@ export const sample: Job = {
 export const types = {
   pocket: "ポケット",
   cut: "切り抜き",
+  keep: "切り残し",
   laser: "レーザー彫刻",
   trace: "なぞり彫り",
 };
@@ -183,7 +190,7 @@ function labelPoint(poly: Poly, c: Point): Point {
   return pt;
 }
 // Partition at every crossing. Disconnected cells with the same membership get separate IDs.
-function letter(i: number): string {
+export function letter(i: number): string {
   return (
     (i >= 26 ? letter(Math.floor(i / 26) - 1) : "") +
     String.fromCharCode(65 + (i % 26))
@@ -251,7 +258,7 @@ export function opFor(
   return {
     type,
     depth:
-      type === "cut"
+      type === "cut" || type === "keep"
         ? t
         : type === "laser"
           ? 0
@@ -344,6 +351,13 @@ export function validate(job: Job) {
   for (const [id, o] of Object.entries(job.ops)) {
     if (
       !o ||
+      (o.side !== undefined &&
+        (o.type !== "trace" ||
+          !["inside", "center", "outside"].includes(o.side))) ||
+      (o.name !== undefined &&
+        (typeof o.name !== "string" || !o.name.trim() || o.name.length > 50)) ||
+      (o.tabs !== undefined &&
+        (o.type !== "keep" || typeof o.tabs !== "boolean")) ||
       (o.type === "trace"
         ? !job.shapes.some((s, i) => id === "P" + (i + 1))
         : !faces.some((f) => f.id === id)) ||
