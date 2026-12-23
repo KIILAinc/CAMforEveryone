@@ -1,4 +1,5 @@
 "use client";
+import { MachiningTool } from "./tool-guide";
 import { PathEditor, usePathMenu, type Command } from "./path-editor";
 import { findChain, joinPaths } from "../lib/join";
 import { Cube } from "./cube";
@@ -73,7 +74,7 @@ function ToolIcon({ kind }: { kind: Kind }) {
       strokeWidth="1.65"
     >
       <path d="M3 14 21 23 39 14V23L21 32 3 23Z" fill={c + "22"} />
-      <path d="M21 23V32M21 23L39 14V23L21 32Z" fill={c + "22"} />
+      <path d="M21 23L39 14V23L21 32Z" fill={c + "22"} />
       <path
         d="M3 14 21 5 39 14 21 23Z"
         fill={kind === "cut" ? c + "63" : c + "10"}
@@ -90,16 +91,16 @@ function ToolIcon({ kind }: { kind: Kind }) {
       ) : kind === "keep" ? (
         <>
           <path
-            d="M9 14 21 8 33 14 21 20Z"
+            d="M7 14 21 7 35 14 21 21Z"
             strokeDasharray="2 2"
             strokeWidth="1.35"
           />
-          <path d="M13 11 21 15 29 11V15L21 19 13 15Z" fill={c} />
-          <path d="M13 11 21 7 29 11 21 15Z" fill="white" />
-          <path d="M13 11 21 7 29 11 21 15Z" fill={c + "55"} />
+          <path d="M13 10 21 14 29 10V15L21 19 13 15Z" fill={c} />
+          <path d="M13 10 21 6 29 10 21 14Z" fill="white" />
+          <path d="M13 10 21 6 29 10 21 14Z" fill={c + "55"} />
         </>
       ) : kind === "trace" ? (
-        <path d="M9 14C17 2 21 26 33 13" strokeWidth="2.5" />
+        <path d="M10 14C17 7 25 21 32 14" strokeWidth="2.5" />
       ) : kind === "laser" ? (
         <>
           <path d="M16 1h10v6l-3 4h-4l-3-4Z" fill="#fff" />
@@ -1250,16 +1251,6 @@ function Editor({
                 : "加工方法を選び、2D図面で加工する領域や線をクリックします。"}{" "}
               確定すると選択が解除され、加工一覧から再編集できます。
             </Hint>
-            {op && (
-              <button
-                className="finish-edit"
-                onClick={finishEdit}
-                title="選択を解除して仕上がりを確認"
-              >
-                <Check size={15} />
-                確定
-              </button>
-            )}
           </div>
           <div className="scroll">
             <div className="tools">
@@ -1268,17 +1259,17 @@ function Editor({
                 (k) => (
                   <React.Fragment key={k}>
                     {k === "laser" && <h3>レーザー</h3>}
-                    <button
-                      title={guidance[k]}
-                      aria-pressed={tool === k}
-                      className={"tool " + (tool === k ? "chosen" : "")}
-                      onClick={() => selectTool(k)}
+                    <MachiningTool
+                      kind={k}
+                      color={col[k]}
+                      active={tool === k}
+                      choose={() => selectTool(k)}
                     >
                       <ToolIcon kind={k} />
                       {types[k]}
                       <div className="space" />
                       {tool === k && <Check size={18} strokeWidth={2.5} />}
-                    </button>
+                    </MachiningTool>
                   </React.Fragment>
                 ),
               )}
@@ -1449,6 +1440,16 @@ function Editor({
                   </div>
                 ) : null}
               </div>
+            )}
+            {op && (
+              <button
+                className="finish-edit"
+                onClick={finishEdit}
+                title="選択を解除して仕上がりを確認"
+              >
+                <Check size={15} />
+                確定
+              </button>
             )}
             <Bits job={j} commit={commit} />
             <div className="list">

@@ -1931,21 +1931,23 @@ button.cam-help:is(:hover, :focus-visible) {
   font-weight: 500;
   box-shadow: 0 4px 14px #142b3630;
 }
-.asidehead .finish-edit {
-  margin-left: auto;
-  height: 32px;
+.scroll .finish-edit {
+  grid-column: 1/-1;
+  width: calc(100% - 2 * var(--panel-pad));
+  margin: 12px var(--panel-pad);
+  height: 36px;
   padding: 0 12px;
-  gap: 5px;
+  gap: 6px;
   font-size: 13px;
   font-weight: 650;
   color: white;
   background: var(--a);
   border-radius: 7px;
 }
-.asidehead .finish-edit:hover {
+.scroll .finish-edit:hover {
   background: #05665f;
 }
-.asidehead .finish-edit svg {
+.scroll .finish-edit svg {
   color: inherit;
 }
 .path-commands:has(.cam-help) {
@@ -1969,4 +1971,59 @@ button.cam-help:is(:hover, :focus-visible) {
   .title {
     gap: 4px;
   }
+}
+.tool-guide {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid #d2e0e2;
+  border-radius: 12px;
+  padding: 13px 15px;
+  color: #203842;
+  box-shadow:
+    0 6px 24px #182f401a,
+    0 1px 5px #182f400d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tool-guide strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.tool-guide i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.guide-figures,
+.guide-labels {
+  display: grid;
+  grid-template-columns: 1fr 24px 1fr;
+  align-items: center;
+  text-align: center;
+  justify-items: center;
+}
+.guide-figures {
+  background: #f4f8f9;
+  border-radius: 7px;
+  margin: 10px 0 5px;
+  padding: 5px 0;
+}
+.guide-figures > svg:not(:nth-child(2)) {
+  width: 92%;
+  display: block;
+}
+.guide-labels {
+  font-weight: 600;
+}
+.guide-labels span:last-child {
+  grid-column: 3;
+}
+.tool-guide p {
+  color: #536972;
+  margin: 8px 0 0;
+  font-size: 12px;
 }
