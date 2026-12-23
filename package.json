@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node test-cam.mjs && node --import tsx test-import.ts && node --import tsx test-api.ts"
+    "test": "node test-cam.mjs && node --import tsx test-keep.ts && node --import tsx test-cad.ts && node --import tsx test-layout.ts && node --import tsx test-join.ts && node --import tsx test-zoom2d.ts && node --import tsx test-path-ui.tsx && node --import tsx test-import.ts && node --import tsx test-api.ts"
   },
   "dependencies": {
     "react": "19.2.6",
