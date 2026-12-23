@@ -29,14 +29,14 @@ const tools = [
   {
     name: "set_cam_region",
     description:
-      "現在の板の1領域にポケット・切り抜き・レーザー彫刻を設定、または解除します。なぞり彫りはpathsのP番号をregionに、traceをoperationに指定します。ポケットとなぞり彫りは板厚未満のdepth(mm)が必要です。実機操作はしません。",
+      "現在の板の1領域にポケット・切り抜き・切り残し（keep）・レーザー彫刻を設定、または解除します。なぞり彫りはpathsのP番号をregionに、traceをoperationに指定します。ポケットとなぞり彫りは板厚未満のdepth(mm)が必要です。実機操作はしません。",
     inputSchema: schema(
       {
         revision,
         region: { type: "string" },
         operation: {
           type: "string",
-          enum: ["pocket", "cut", "trace", "laser", "clear"],
+          enum: ["pocket", "cut", "keep", "trace", "laser", "clear"],
         },
         depth: number,
       },
@@ -129,12 +129,18 @@ export async function POST(req: Request) {
           !validate(job).some((f) => f.id === a.region)
         )
           throw Error("該当する領域がありません。");
+        const previous = job.ops[a.region];
         if (a.operation === "clear") delete job.ops[a.region];
         else if (a.operation === "pocket" || a.operation === "trace")
           job.ops[a.region] = { type: a.operation, depth: a.depth };
-        else if (["cut", "laser"].includes(a.operation))
+        else if (["cut", "keep", "laser"].includes(a.operation))
           job.ops[a.region] = opFor(a.operation, job.t);
         else throw Error("未対応の加工です。");
+        if (previous && job.ops[a.region]) {
+          if (previous.name) job.ops[a.region].name = previous.name;
+          if (previous.type === "keep" && a.operation === "keep")
+            job.ops[a.region].tabs = previous.tabs;
+        }
       } else if (params.name === "set_cam_bit") {
         const bit = { ...(job.bit || defaultBit) };
         for (const k of Object.keys(defaultBit))
@@ -143,7 +149,7 @@ export async function POST(req: Request) {
       } else if (params.name === "set_cam_stock") {
         job = { ...job, w: a.w, h: a.h, t: a.t };
         for (const op of Object.values(job.ops))
-          if (op.type === "cut") op.depth = job.t;
+          if (op.type === "cut" || op.type === "keep") op.depth = job.t;
       } else if (params.name === "replace_cam_drawing") {
         job = {
           bit: job.bit,
