@@ -1,6 +1,81 @@
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ChevronDown, CircleHelp } from "lucide-react";
 import { bitNames, type Bit, type Job, defaultBit, round } from "../lib/cam";
+export function Hint({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  const id = React.useId();
+  const [pos, set] = useState<React.CSSProperties | null>(null);
+  function reveal(el: HTMLButtonElement) {
+    const r = el.getBoundingClientRect();
+    const width = Math.min(248, window.innerWidth - 24);
+    set({
+      width,
+      left: Math.max(
+        12,
+        Math.min(
+          window.innerWidth - width - 12,
+          r.left + r.width / 2 - width / 2,
+        ),
+      ),
+      ...(r.top > window.innerHeight / 2
+        ? { bottom: window.innerHeight - r.top + 7 }
+        : { top: r.bottom + 7 }),
+    });
+  }
+  React.useEffect(() => {
+    if (!pos) return;
+    const close = () => set(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [pos]);
+  return (
+    <>
+      <button
+        type="button"
+        className="cam-help"
+        aria-label={label + "の説明"}
+        aria-describedby={pos ? id : undefined}
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse") reveal(e.currentTarget);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") set(null);
+        }}
+        onFocus={(e) => reveal(e.currentTarget)}
+        onClick={(e) => {
+          e.currentTarget.focus();
+          reveal(e.currentTarget);
+        }}
+        onBlur={() => set(null)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            set(null);
+          }
+        }}
+      >
+        <CircleHelp size={16} />
+      </button>
+      {pos &&
+        createPortal(
+          <div id={id} role="tooltip" className="cam-tip" style={pos}>
+            {children}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 export function Field({
   value,
   label,
@@ -149,7 +224,9 @@ export function Bits({
         {field("step", "1回の切込み", "mm", 0.1, 100)}
         {field("feed", "送り速度", "mm/min", 1, 100000, 1)}
         {field("rpm", "回転数", "rpm", 1, 100000, 1)}
-        <small>ルーター共通の設定です。初期値はプレビュー用の例です。</small>
+        <Hint label="ビット設定">
+          ルーター共通の設定です。初期値はプレビュー用の例です。
+        </Hint>
       </div>
     </details>
   );

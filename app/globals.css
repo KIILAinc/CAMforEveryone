@@ -1899,3 +1899,74 @@ nav .icon.on:hover,
     animation: none;
   }
 }
+button.cam-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 24px;
+  height: 26px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  pointer-events: auto;
+  color: #657c86;
+  background: transparent;
+}
+button.cam-help:is(:hover, :focus-visible) {
+  background: #e3f4f1;
+  color: var(--a);
+}
+.cam-tip {
+  position: fixed;
+  z-index: 10000;
+  pointer-events: none;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #203841;
+  color: white;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 500;
+  box-shadow: 0 4px 14px #142b3630;
+}
+.asidehead .finish-edit {
+  margin-left: auto;
+  height: 32px;
+  padding: 0 12px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+  color: white;
+  background: var(--a);
+  border-radius: 7px;
+}
+.asidehead .finish-edit:hover {
+  background: #05665f;
+}
+.asidehead .finish-edit svg {
+  color: inherit;
+}
+.path-commands:has(.cam-help) {
+  grid-template-columns: 1fr 1.12fr 1fr 1.5fr auto auto;
+}
+.path-commands button.cam-help svg {
+  display: block;
+}
+@container drawing (max-width:260px) {
+  .path-commands:has(.cam-help) button[aria-pressed] {
+    font-size: 0;
+  }
+  .path-commands:has(.cam-help) button[aria-pressed] svg {
+    display: block;
+  }
+}
+@media (max-width: 620px) {
+  .title .cam-help {
+    width: 19px;
+  }
+  .title {
+    gap: 4px;
+  }
+}

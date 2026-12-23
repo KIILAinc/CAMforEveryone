@@ -42,7 +42,7 @@ import {
   type Job,
   type Op,
 } from "../lib/cam";
-import { Bits, Field, stock } from "./controls";
+import { Bits, Field, stock, Hint } from "./controls";
 import { useSheetView } from "./zoom2d";
 import { home, useCamera } from "./camera";
 import { lines, defaultBit, grooveWidth } from "../lib/cam";
@@ -184,7 +184,7 @@ function Editor({
   const [hold, setHold] = useState(false);
   const routes = useMemo(() => preview(j).routes, [j]);
 
-  const [sel, select] = useState(Object.keys(j.ops)[0] || ""),
+  const [sel, select] = useState(""),
     [hover, setHover] = useState(""),
     [tool, toolSet] = useState<Kind | null>(null),
     [mode, setMode] = useState("select");
@@ -263,14 +263,24 @@ function Editor({
     (back ? R : U)((h) => [...h, j]);
     edit(a);
     pick(-1);
-    select(a.ops[sel] ? sel : Object.keys(a.ops)[0] || "");
+    select(a.ops[sel] ? sel : "");
   }
   useEffect(() => {
     if (!remote || cached?.remote === remote) return;
     U([]);
     R([]);
-    select(Object.keys(j.ops)[0] || "");
+    finishEdit();
   }, [remote]);
+  function finishEdit() {
+    select("");
+    setHover("");
+    toolSet(null);
+    setMode("select");
+    setCad(false);
+    setOutline(false);
+    pick(-1);
+    setHold(false);
+  }
   function remove(id: string) {
     const ops = { ...j.ops };
     delete ops[id];
@@ -282,12 +292,7 @@ function Editor({
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === "Escape") {
         show("");
-        setMode("select");
-
-        setCad(false);
-        pick(-1);
-        toolSet(null);
-        setHover("");
+        if (!modal) finishEdit();
         return;
       }
       if (modal) return;
@@ -525,7 +530,7 @@ function Editor({
     if (commit(a)) {
       reset2();
       C(home);
-      select(Object.keys(a.ops)[0] || "");
+      select("");
       setMode("select");
       setCad(false);
       pick(-1);
@@ -604,6 +609,13 @@ function Editor({
     setCad(false);
     setHold(false);
     select("");
+  };
+  const guidance = {
+    keep: "残す領域をクリックします。外周を切り、固定用タブは選択後も変更できます。",
+    cut: "切り抜く領域をクリックします。板厚と同じ深さまで切ります。",
+    pocket: "削る領域をクリックし、深さを数値か3Dの矢印で調整します。",
+    trace: "なぞる線をクリックし、刃の位置と深さを調整します。",
+    laser: "彫刻する領域をクリックします。色で範囲を確認できます。",
   };
   const info = cad
     ? trim
@@ -726,7 +738,7 @@ function Editor({
         <article>
           <section className="pane two">
             <div className="title">
-              <strong>2D</strong>
+              <strong title={info}>2D</strong>
               {cad
                 ? "パス編集"
                 : editing
@@ -734,6 +746,7 @@ function Editor({
                   : tool === "trace"
                     ? "パス選択"
                     : "領域選択"}
+              <Hint label="2D図面">{info}。ピンチで拡大縮小できます。</Hint>
               <div className="space" />
               <button
                 className="smart"
@@ -1110,6 +1123,9 @@ function Editor({
           <section className="pane three">
             <div className="title">
               <strong>3D</strong>プレビュー
+              <Hint label="3Dプレビュー">
+                ドラッグで回転、ピンチで拡大縮小します。加工を確定すると深さの矢印が消えます。
+              </Hint>
               <div className="space" />
               <button
                 className="view-btn"
@@ -1147,7 +1163,7 @@ function Editor({
                   faces={faces}
                   v={v}
                   selected={sel}
-                  hover={hover}
+                  hover={tool ? hover : ""}
                 />
                 {adjustable && face && (
                   <button
@@ -1222,13 +1238,28 @@ function Editor({
               />
             ))}
             <div className="space" />
-            <span className="hint">{info}</span>
           </footer>
         </article>
         <aside>
           <div className="asidehead">
             <SlidersHorizontal size={16} />
             加工ツール
+            <Hint label="加工ツール">
+              {tool
+                ? guidance[tool]
+                : "加工方法を選び、2D図面で加工する領域や線をクリックします。"}{" "}
+              確定すると選択が解除され、加工一覧から再編集できます。
+            </Hint>
+            {op && (
+              <button
+                className="finish-edit"
+                onClick={finishEdit}
+                title="選択を解除して仕上がりを確認"
+              >
+                <Check size={15} />
+                確定
+              </button>
+            )}
           </div>
           <div className="scroll">
             <div className="tools">
@@ -1238,6 +1269,7 @@ function Editor({
                   <React.Fragment key={k}>
                     {k === "laser" && <h3>レーザー</h3>}
                     <button
+                      title={guidance[k]}
                       aria-pressed={tool === k}
                       className={"tool " + (tool === k ? "chosen" : "")}
                       onClick={() => selectTool(k)}
@@ -1251,10 +1283,11 @@ function Editor({
                 ),
               )}
             </div>
-            {!cad && (
+            {!cad && (op || tool === "keep" || tool === "trace") && (
               <div className="details">
                 <h2>
                   加工設定
+                  <Hint label="加工設定">{guidance[op?.type || tool!]}</Hint>
                   {op && (
                     <span
                       className="tag"
@@ -1303,14 +1336,14 @@ function Editor({
                       />{" "}
                       固定用タブを残す
                     </label>
-                    <p>
-                      選択した面を残し、外周を幅 {bit.diameter} mm、深さ {j.t}{" "}
-                      mm で切ります。
-                      {op.tabs &&
-                        "オレンジ色の部分がタブです。残り厚さは約 " +
-                          round(Math.min(2, j.t / 3)) +
-                          " mm です。"}
-                    </p>
+                    <div className="rest">
+                      外周幅<b>{bit.diameter} mm</b>
+                    </div>
+                    {op.tabs && (
+                      <div className="rest">
+                        タブ厚の目安<b>{round(Math.min(2, j.t / 3))} mm</b>
+                      </div>
+                    )}
                   </div>
                 ) : tool === "keep" && !op ? (
                   <div className="hold">
@@ -1322,9 +1355,6 @@ function Editor({
                       />{" "}
                       固定用タブを残す
                     </label>
-                    <p>
-                      残す領域をクリックしてください。選択後も変更できます。
-                    </p>
                   </div>
                 ) : adjustable ? (
                   <>
@@ -1401,9 +1431,9 @@ function Editor({
                           )}
                         </div>
                         {!closed(j.shapes[Number(sel.slice(1)) - 1]) && (
-                          <small>
+                          <Hint label="開いた線の刃の位置">
                             開いた線では始点から終点に向かって内側が右、外側が左です。
-                          </small>
+                          </Hint>
                         )}
                       </div>
                     )}
@@ -1413,17 +1443,11 @@ function Editor({
                       </div>
                     )}
                   </>
-                ) : (
-                  <p>
-                    {op?.type === "cut"
-                      ? "材料を貫通します。深さは板厚と同じ " +
-                        j.t +
-                        " mm です。"
-                      : op?.type === "laser"
-                        ? "表面の彫刻範囲を色で表示します。"
-                        : info}
-                  </p>
-                )}
+                ) : op?.type === "cut" ? (
+                  <div className="rest">
+                    貫通<b>{j.t} mm</b>
+                  </div>
+                ) : null}
               </div>
             )}
             <Bits job={j} commit={commit} />
@@ -1476,7 +1500,6 @@ function Editor({
                   {ico("加工 " + id + " を削除", <Trash2 />, () => remove(id))}
                 </div>
               ))}
-              {!entries.length && <p>加工は未設定です。</p>}
             </div>
           </div>
           <button className="helpbar" onClick={() => show("help")}>
@@ -1564,7 +1587,7 @@ function Editor({
                 <p>
                   <b>2　2Dで領域をクリック</b>
                   <br />
-                  なぞり彫りは模様の線を直接選択します。ほかの加工は重なりも別の面です。複数の面に続けて設定できます。2D図面上でピンチすると図面だけを拡大縮小できます。倍率を押すと全体表示に戻ります。図形を直接ドラッグして移動し、枠の四角で伸縮、丸で回転できます。ハサミにカーソルを合わせるかタップすると、2D上部に編集メニューが開きます。
+                  なぞり彫りは模様の線を直接選択します。ほかの加工は重なりも別の面です。複数の面に続けて設定できます。「確定」で矢印と選択表示を消し、加工一覧から再編集できます。2D図面上でピンチすると図面だけを拡大縮小できます。倍率を押すと全体表示に戻ります。図形を直接ドラッグして移動し、枠の四角で伸縮、丸で回転できます。ハサミにカーソルを合わせるかタップすると、2D上部に編集メニューが開きます。
                 </p>
                 <p>
                   <b>開いた線の結合</b>

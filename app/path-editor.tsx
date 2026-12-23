@@ -1,3 +1,4 @@
+import { Hint } from "./controls";
 import React, { useEffect, useRef, useState } from "react";
 import { Scissors, Combine, Copy, X } from "lucide-react";
 import type { Chain } from "../lib/join";
@@ -111,7 +112,7 @@ export function PathEditor({
           <button
             type="button"
             key={label}
-            title={label}
+            title={cmd === label ? help : label}
             aria-label={label}
             aria-pressed={cmd === label}
             onClick={() => choose(label)}
@@ -120,6 +121,7 @@ export function PathEditor({
             {label}
           </button>
         ))}
+        {cmd && <Hint label={cmd}>{help}</Hint>}
         <button
           className="dismiss-path"
           type="button"
@@ -130,7 +132,7 @@ export function PathEditor({
           <X size={15} />
         </button>
       </div>
-      {cmd && (
+      {cmd && (showControls || (selected && cmd !== "トリム")) && (
         <div
           className="path-options"
           key={cmd}
